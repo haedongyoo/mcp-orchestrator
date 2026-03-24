@@ -1,0 +1,86 @@
+trigger:
+  branches:
+    include:
+      - main
+
+variables:
+  acrName: 'mcporchestrator'
+  aksCluster: 'mcp-aks'
+  aksResourceGroup: 'mcp-rg'
+  namespace: 'mcp-orchestrator'
+
+stages:
+  - stage: Build
+    displayName: 'Build & Push Images'
+    jobs:
+      - job: BuildImages
+        pool:
+          vmImage: 'ubuntu-latest'
+        steps:
+          - task: Docker@2
+            displayName: 'Login to ACR'
+            inputs:
+              command: login
+              containerRegistry: '$(acrName)'
+
+          - script: |
+              docker build -t $(acrName).azurecr.io/prompt-evaluator:$(Build.BuildId) -f api/prompt_evaluator/Dockerfile .
+              docker build -t $(acrName).azurecr.io/prompt-helper:$(Build.BuildId) -f api/prompt_helper/Dockerfile .
+              docker build -t $(acrName).azurecr.io/mcp-gateway:$(Build.BuildId) -f mcp/gateway/Dockerfile .
+            displayName: 'Build Docker images'
+
+          - script: |
+              docker push $(acrName).azurecr.io/prompt-evaluator:$(Build.BuildId)
+              docker push $(acrName).azurecr.io/prompt-helper:$(Build.BuildId)
+              docker push $(acrName).azurecr.io/mcp-gateway:$(Build.BuildId)
+            displayName: 'Push to ACR'
+
+  - stage: Test
+    displayName: 'Run Tests'
+    dependsOn: []
+    jobs:
+      - job: UnitTests
+        pool:
+          vmImage: 'ubuntu-latest'
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: '3.12'
+
+          - script: |
+              pip install -e api/shared[dev]
+              pip install -e api/prompt_evaluator[dev]
+              pip install -e api/prompt_helper[dev]
+              pip install -e mcp/gateway[dev]
+              pytest api/ mcp/ --junitxml=test-results.xml -v
+            displayName: 'Run unit tests'
+
+          - task: PublishTestResults@2
+            inputs:
+              testResultsFiles: 'test-results.xml'
+
+  - stage: Deploy
+    displayName: 'Deploy to AKS'
+    dependsOn: [Build, Test]
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - job: DeployToAKS
+        pool:
+          vmImage: 'ubuntu-latest'
+        steps:
+          - task: KubernetesManifest@1
+            displayName: 'Deploy to AKS'
+            inputs:
+              action: deploy
+              kubernetesServiceConnection: '$(aksCluster)'
+              namespace: '$(namespace)'
+              manifests: |
+                infra/k8s/namespace.yaml
+                infra/k8s/postgres/
+                infra/k8s/api/
+                infra/k8s/mcp/
+                infra/k8s/caddy/
+              containers: |
+                $(acrName).azurecr.io/prompt-evaluator:$(Build.BuildId)
+                $(acrName).azurecr.io/prompt-helper:$(Build.BuildId)
+                $(acrName).azurecr.io/mcp-gateway:$(Build.BuildId)

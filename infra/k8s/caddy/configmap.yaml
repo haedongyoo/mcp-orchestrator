@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: caddy-config
+  namespace: mcp-orchestrator
+data:
+  Caddyfile: |
+    :80 {
+        handle /evaluate/* {
+            reverse_proxy prompt-evaluator:8001
+        }
+        handle /helper/* {
+            reverse_proxy prompt-helper:8002
+        }
+        handle /mcp/* {
+            uri strip_prefix /mcp
+            reverse_proxy mcp-gateway:8100
+        }
+        handle /messages* {
+            reverse_proxy mcp-gateway:8100
+        }
+        handle /services/prompt-evaluator/health {
+            reverse_proxy prompt-evaluator:8001 {
+                rewrite /health
+            }
+        }
+        handle /services/prompt-helper/health {
+            reverse_proxy prompt-helper:8002 {
+                rewrite /health
+            }
+        }
+    }

@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-gateway
+  namespace: mcp-orchestrator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp-gateway
+  template:
+    metadata:
+      labels:
+        app: mcp-gateway
+    spec:
+      containers:
+        - name: mcp-gateway
+          image: mcporchestrator.azurecr.io/mcp-gateway:latest
+          ports:
+            - containerPort: 8100
+          env:
+            - name: SERVICE_URLS
+              value: "http://prompt-evaluator:8001,http://prompt-helper:8002"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: database-url
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: anthropic-api-key
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-gateway
+  namespace: mcp-orchestrator
+spec:
+  selector:
+    app: mcp-gateway
+  ports:
+    - port: 8100
+      targetPort: 8100
+  type: ClusterIP
