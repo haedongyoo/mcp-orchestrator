@@ -59,7 +59,7 @@ def init_tables() -> None:
             predicted_direction VARCHAR NOT NULL,
             predicted_confidence FLOAT NOT NULL,
             horizon_days INTEGER NOT NULL,
-            actual_pct_change FLOAT,
+            actual_pct_change DOUBLE,
             outcome_resolved BOOLEAN DEFAULT false,
             prediction_correct BOOLEAN,
             created_at TIMESTAMP DEFAULT current_timestamp,
