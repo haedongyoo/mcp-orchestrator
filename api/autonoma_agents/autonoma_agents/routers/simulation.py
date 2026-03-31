@@ -18,7 +18,7 @@ engine = SimulationEngine()
 DISAGREEMENT_THRESHOLD = 0.3
 
 
-@router.post("/simulate", response_model=SimulationResponse)
+@router.post("/simulate", response_model=SimulationResponse, operation_id="simulate")
 def simulate(req: SimulateRequest):
     conn = get_conn()
 
@@ -102,7 +102,7 @@ def simulate(req: SimulateRequest):
     )
 
 
-@router.get("/simulations", response_model=list[SimulationListItem])
+@router.get("/simulations", response_model=list[SimulationListItem], operation_id="list_simulations")
 def list_simulations():
     conn = get_conn()
     rows = conn.execute(
@@ -120,7 +120,7 @@ def list_simulations():
     ]
 
 
-@router.get("/simulations/{sim_id}", response_model=SimulationResponse)
+@router.get("/simulations/{sim_id}", response_model=SimulationResponse, operation_id="get_simulation")
 def get_simulation(sim_id: str):
     conn = get_conn()
     row = conn.execute(

@@ -24,7 +24,7 @@ SUMMARIZE_SYSTEM = """Analyze the following investment content and return JSON:
 Return ONLY valid JSON, no markdown fencing."""
 
 
-@router.post("/analyze", response_model=AnalyzeResponse)
+@router.post("/analyze", response_model=AnalyzeResponse, operation_id="analyze")
 def analyze(req: AnalyzeRequest):
     content_id = str(uuid.uuid4())
 
@@ -53,13 +53,13 @@ def analyze(req: AnalyzeRequest):
     )
 
 
-@router.post("/ingest-market-data", response_model=MarketDataResponse)
+@router.post("/ingest-market-data", response_model=MarketDataResponse, operation_id="ingest_market_data")
 def ingest_market_data(req: IngestMarketDataRequest):
     data = market_service.fetch_snapshot(req.ticker, req.period)
     return MarketDataResponse(**data)
 
 
-@router.get("/market-snapshot/{ticker}", response_model=MarketDataResponse)
+@router.get("/market-snapshot/{ticker}", response_model=MarketDataResponse, operation_id="market_snapshot")
 def market_snapshot(ticker: str):
     data = market_service.fetch_snapshot(ticker)
     return MarketDataResponse(**data)

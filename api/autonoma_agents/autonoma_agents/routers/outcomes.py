@@ -19,7 +19,7 @@ def _check_prediction_correct(predicted_direction: str, actual_pct_change: float
         return abs(actual_pct_change) < 1.0
 
 
-@router.post("/predictions/{pred_id}/resolve", response_model=PredictionRecord)
+@router.post("/predictions/{pred_id}/resolve", response_model=PredictionRecord, operation_id="resolve_prediction")
 def resolve_prediction(pred_id: str, req: ResolveRequest):
     conn = get_conn()
     row = conn.execute(
@@ -43,7 +43,7 @@ def resolve_prediction(pred_id: str, req: ResolveRequest):
     return _fetch_prediction(pred_id)
 
 
-@router.get("/predictions", response_model=list[PredictionRecord])
+@router.get("/predictions", response_model=list[PredictionRecord], operation_id="list_predictions")
 def list_predictions():
     conn = get_conn()
     rows = conn.execute(
@@ -55,7 +55,7 @@ def list_predictions():
     return [_row_to_prediction(r) for r in rows]
 
 
-@router.get("/accuracy", response_model=AccuracyResponse)
+@router.get("/accuracy", response_model=AccuracyResponse, operation_id="accuracy")
 def accuracy():
     conn = get_conn()
     total = conn.execute("SELECT COUNT(*) FROM predictions").fetchone()[0]
