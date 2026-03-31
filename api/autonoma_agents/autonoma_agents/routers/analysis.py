@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # autonoma_agents/routers/analysis.py
+import re
 import uuid
 import json
 from fastapi import APIRouter, HTTPException
@@ -44,7 +45,11 @@ def analyze(req: AnalyzeRequest):
         system=SUMMARIZE_SYSTEM,
         messages=[{"role": "user", "content": req.content_text}],
     )
-    result = json.loads(response.content[0].text)
+    raw_text = response.content[0].text
+    # Strip markdown code fences if the model wraps its JSON response
+    cleaned = re.sub(r"^```(?:json)?\s*\n?", "", raw_text.strip())
+    cleaned = re.sub(r"\n?```\s*$", "", cleaned)
+    result = json.loads(cleaned)
 
     return AnalyzeResponse(
         content_id=content_id,

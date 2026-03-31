@@ -1,6 +1,14 @@
+import re
 import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from anthropic import Anthropic
+
+
+def _parse_json(text: str) -> dict:
+    """Parse JSON from LLM response, stripping markdown fences if present."""
+    cleaned = re.sub(r"^```(?:json)?\s*\n?", "", text.strip())
+    cleaned = re.sub(r"\n?```\s*$", "", cleaned)
+    return json.loads(cleaned)
 
 client = Anthropic()
 MODEL = "claude-haiku-4-5"
@@ -74,7 +82,7 @@ class AnalystAgentsService:
         persona = AGENT_PERSONAS[agent_name]
         system = ANALYSIS_SYSTEM.format(**persona)
         raw = self._chat(system, content)
-        prediction = json.loads(raw)
+        prediction = _parse_json(raw)
         prediction["agent_name"] = agent_name
         return prediction
 
@@ -114,7 +122,7 @@ class AnalystAgentsService:
             for future in as_completed(futures):
                 name = futures[future]
                 raw = future.result()
-                pred = json.loads(raw)
+                pred = _parse_json(raw)
                 pred["agent_name"] = name
                 revised.append(pred)
 
