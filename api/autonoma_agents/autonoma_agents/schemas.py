@@ -1,4 +1,3 @@
-from typing import Optional
 from pydantic import BaseModel
 
 
@@ -7,20 +6,20 @@ from pydantic import BaseModel
 class AnalyzeRequest(BaseModel):
     content_text: str
     content_type: str = "news"  # earnings_call, fed_speech, news, research_note
-    ticker: Optional[str] = None
-    speaker: Optional[str] = None
-    source_url: Optional[str] = None
-    metadata: Optional[dict] = None
+    ticker: str | None = None
+    speaker: str | None = None
+    source_url: str | None = None
+    metadata: dict | None = None
 
 
 class ContentRecord(BaseModel):
     id: str
     content_text: str
     content_type: str
-    ticker: Optional[str]
-    speaker: Optional[str]
-    source_url: Optional[str]
-    metadata: Optional[dict]
+    ticker: str | None
+    speaker: str | None
+    source_url: str | None
+    metadata: dict | None
     created_at: str
 
 
@@ -67,7 +66,7 @@ class SimulationResponse(BaseModel):
     consensus_magnitude: float
     consensus_confidence: float
     agent_predictions: list[AgentPrediction]
-    debate_summary: Optional[str]
+    debate_summary: str | None
     debate_rounds_used: int
     created_at: str
 
@@ -94,11 +93,11 @@ class PredictionRecord(BaseModel):
     predicted_direction: str
     predicted_confidence: float
     horizon_days: int
-    actual_pct_change: Optional[float]
+    actual_pct_change: float | None
     outcome_resolved: bool
-    prediction_correct: Optional[bool]
+    prediction_correct: bool | None
     created_at: str
-    resolved_at: Optional[str]
+    resolved_at: str | None
 
 
 class AccuracyResponse(BaseModel):
@@ -107,4 +106,4 @@ class AccuracyResponse(BaseModel):
     pending: int
     correct: int
     incorrect: int
-    accuracy_pct: Optional[float]  # None if no resolved predictions
+    accuracy_pct: float | None  # None if no resolved predictions
