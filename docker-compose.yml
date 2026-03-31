@@ -47,12 +47,29 @@ services:
     depends_on:
       - postgres
 
+  autonoma-agents:
+    build:
+      context: .
+      dockerfile: api/autonoma_agents/Dockerfile
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+    ports:
+      - "8003:8003"
+    volumes:
+      - autonoma_data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
   mcp-gateway:
     build:
       context: .
       dockerfile: mcp/gateway/Dockerfile
     environment:
-      SERVICE_URLS: http://prompt-evaluator:8001,http://prompt-helper:8002
+      SERVICE_URLS: http://prompt-evaluator:8001,http://prompt-helper:8002,http://autonoma-agents:8003
       DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/mcp_orchestrator
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
     ports:
@@ -61,6 +78,8 @@ services:
       prompt-evaluator:
         condition: service_healthy
       prompt-helper:
+        condition: service_healthy
+      autonoma-agents:
         condition: service_healthy
 
   caddy:
@@ -81,3 +100,4 @@ volumes:
   pgdata:
   caddy_data:
   caddy_config:
+  autonoma_data:
